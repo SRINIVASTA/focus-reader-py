@@ -3,7 +3,6 @@ import json
 
 from src.models import ProcessedDocument
 
-
 def _get_reader_styles() -> str:
     return """
   :root {
@@ -46,17 +45,42 @@ def _get_reader_styles() -> str:
     display: flex;
     overflow: hidden;
   }
+  /* Floating Toggle Button (Always accessible) */
+  #zen-toggle {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 80;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+  }
+  #zen-toggle:hover { opacity: 1; border-color: var(--accent); }
+
   #sidebar {
     width: 280px;
     background: var(--panel);
     border-right: 1px solid var(--border);
-    padding: 12px 14px;
+    padding: 46px 14px 14px 14px;
     display: flex;
     flex-direction: column;
     gap: 11px;
     overflow-y: auto;
     font-size: 12.5px;
     flex-shrink: 0;
+    transition: margin-left 0.2s ease, opacity 0.2s ease;
+  }
+  body.zen-mode #sidebar {
+    margin-left: -280px;
+    opacity: 0;
+    pointer-events: none;
   }
   .doc-title {
     font-weight: 600;
@@ -117,7 +141,7 @@ def _get_reader_styles() -> str:
   #viewport {
     flex: 1;
     overflow: auto;
-    padding: 24px 24px 110px 24px;
+    padding: 20px 24px 90px 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -194,6 +218,12 @@ def _get_reader_styles() -> str:
     gap: 8px;
     font-size: 12px;
     z-index: 50;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  body.zen-mode #hud {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
   }
   #jump-back {
     display: none;
@@ -236,7 +266,9 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
 <meta charset="utf-8" />
 <style>{styles}</style>
 </head>
-<body data-theme="light">
+<body data-theme="light" class="zen-mode">
+  <button id="zen-toggle" onclick="toggleZenMode()" title="Show/Hide all controls (H)">☰ Controls</button>
+
   <aside id="sidebar">
     <div class="doc-title" title="{safe_name}">{safe_name}</div>
 
@@ -268,7 +300,7 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
         <button id="focus-toggle" class="active" onclick="toggleFocusEnabled()">On</button>
         <button id="win-1" class="active" onclick="setWindowSize(1)">1</button>
         <button id="win-3" onclick="setWindowSize(3)">3</button>
-        <button id="win-5" onclick="setWindowSize(5)">5</button>
+        <button id="win-5" class="active" onclick="setWindowSize(5)">5</button>
         <button id="mode-dim" class="active" onclick="setFocusMode('dim')">Dim</button>
         <button id="mode-ruler" onclick="setFocusMode('ruler')">Ruler</button>
       </div>
@@ -322,20 +354,21 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
     <button id="jump-back" onclick="jumpBack()">↩ Back</button>
     <button onclick="stepLine(-1)" title="Previous line (↑)">↑</button>
     <button onclick="stepLine(1)" title="Next line (↓)">↓</button>
-    <button id="peek-btn" onclick="togglePeek()" title="Click to toggle Peek On/Off (or hold Shift)">Peek</button>
+    <button id="peek-btn" onclick="togglePeek()" title="Toggle Peek On/Off (or hold Shift)">Peek</button>
     <button id="wheel-btn" onclick="toggleWheelMode()" title="Scroll wheel steps lines">Wheel</button>
   </div>
 
   <div id="help-modal" onclick="if(event.target===this) toggleHelp()">
     <div id="help-card">
-      <strong>LineFocus Shortcuts</strong>
+      <strong>FocusReader Shortcuts</strong>
       <ul style="padding-left:18px; margin:8px 0;">
+        <li><b>H</b>: Show / Hide all controls (Clean Reading Mode)</li>
         <li><b>↓ / ↑</b> or <b>J / K</b>: Next / previous line</li>
         <li><b>Hold Shift</b>: Peek at full unmasked page</li>
         <li><b>F</b>: Toggle focus mask On / Off</li>
         <li><b>1 / 3 / 5</b>: Switch focus line window</li>
         <li><b>Space</b>: Toggle Auto-Scroll Play / Pause</li>
-        <li><b>Ctrl/Cmd + F</b>: Jump to document search</li>
+        <li><b>Ctrl/Cmd + F</b>: Open controls &amp; search</li>
       </ul>
       <button onclick="toggleHelp()" style="width:100%;">Close</button>
     </div>
@@ -351,12 +384,19 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
     let focusEnabled = true;
     let cropEnabled = false;
     let wheelStepMode = false;
+    let isPeeking = false;
     let zoomScale = 1.15;
     let historyStack = [];
     let searchMatches = [];
     let searchCursor = -1;
     let autoTimer = null;
     let wpm = 240;
+
+    function toggleZenMode(forceOpen = null) {{
+      const isZen = forceOpen === true ? false : (forceOpen === false ? true : !document.body.classList.contains('zen-mode'));
+      document.body.classList.toggle('zen-mode', isZen);
+      document.getElementById('zen-toggle').textContent = isZen ? '☰ Controls' : '✕ Hide UI';
+    }}
 
     if (DOC.toc && DOC.toc.length > 0) {{
       document.getElementById('toc-group').style.display = 'flex';
@@ -432,6 +472,7 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       }});
       renderFocus(false);
     }}
+
     function changeZoom(delta) {{
       zoomScale = Math.min(2.6, Math.max(0.5, zoomScale + delta));
       applyZoom();
@@ -439,17 +480,24 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
 
     function fitWidth() {{
       const p = DOC.pages[0];
-      const cropW = cropEnabled ? (p.crop[2] - p.crop[0]) : 1;
+      const cropW = cropEnabled ? (p.crop.at(2) - p.crop.at(0)) : 1;
       zoomScale = (viewport.clientWidth - 64) / (p.width * cropW);
       applyZoom();
     }}
 
     function fitPage() {{
       const p = DOC.pages[0];
-      const cropH = cropEnabled ? (p.crop[3] - p.crop[1]) : 1;
+      const cropH = cropEnabled ? (p.crop.at(3) - p.crop.at(1)) : 1;
       zoomScale = (viewport.clientHeight - 64) / (p.height * cropH);
       applyZoom();
     }}
+
+    function toggleCrop() {{
+      cropEnabled = !cropEnabled;
+      document.getElementById('crop-btn').classList.toggle('active', cropEnabled);
+      applyZoom();
+    }}
+
     function toggleFocusEnabled() {{
       focusEnabled = !focusEnabled;
       const btn = document.getElementById('focus-toggle');
@@ -485,8 +533,6 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       setDimOpacity(document.getElementById('opacity-slider').value);
     }}
 
-    let isPeeking = false;
-
     function setPeek(active) {{
       isPeeking = active;
       viewport.classList.toggle('peeking', isPeeking);
@@ -506,7 +552,6 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       const modal = document.getElementById('help-modal');
       modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
     }}
-
     function toggleAutoPlay() {{
       const btn = document.getElementById('auto-btn');
       if (autoTimer) {{
@@ -650,8 +695,8 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
 
       if (shouldScroll) {{
         const activeWrap = document.getElementById('page-' + activePage);
-        const cy0 = cropEnabled ? pageObj.crop[1] : 0;
-        const cropH = cropEnabled ? (pageObj.crop[3] - pageObj.crop[1]) : 1;
+        const cy0 = cropEnabled ? pageObj.crop.at(1) : 0;
+        const cropH = cropEnabled ? (pageObj.crop.at(3) - pageObj.crop.at(1)) : 1;
         const relY = ((topPct / 100) - cy0) / cropH;
         const targetY = activeWrap.offsetTop + (activeWrap.offsetHeight * relY) - (viewport.clientHeight / 2);
         viewport.scrollTo({{ top: Math.max(0, targetY), behavior: 'smooth' }});
@@ -667,11 +712,13 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
     window.addEventListener('keydown', e => {{
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {{
         e.preventDefault();
+        toggleZenMode(true);
         document.getElementById('search-input').focus();
         return;
       }}
       if (document.activeElement.tagName === 'INPUT') return;
       if (e.key === 'Shift') setPeek(true);
+      else if (e.key.toLowerCase() === 'h') toggleZenMode();
       else if (e.key === 'ArrowDown' || e.key === 'j') {{ e.preventDefault(); stepLine(1); }}
       else if (e.key === 'ArrowUp' || e.key === 'k') {{ e.preventDefault(); stepLine(-1); }}
       else if (e.key.toLowerCase() === 'f') toggleFocusEnabled();
@@ -697,5 +744,4 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
     renderFocus(true);
   </script>
 </body>
-</html>
-"""
+</html>"""
