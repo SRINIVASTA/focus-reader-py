@@ -12,13 +12,12 @@ st.markdown(
 <style>
     .block-container {
         padding-top: 0.6rem;
-        padding-bottom: 0rem;
+        padding-bottom: 2.5rem;
         max-width: 100%;
     }
     header[data-testid="stHeader"] {
         display: none;
     }
-    /* Centered Hero Title */
     .hero-header {
         text-align: center;
         margin-bottom: 0.45rem;
@@ -44,7 +43,6 @@ st.markdown(
         color: #ff6b6b;
         border: 1px solid rgba(255, 75, 75, 0.35);
     }
-    /* Compact PDF Uploader */
     div[data-testid="stFileUploader"] section {
         padding: 0.35rem 0.75rem;
         min-height: 44px;
@@ -67,15 +65,33 @@ def get_cached_document(pdf_bytes: bytes) -> ProcessedDocument:
     return process_pdf_bytes(pdf_bytes, DEFAULT_CONFIG)
 
 
+def render_footer() -> None:
+    footer_html = (
+        '<div style="position:fixed;bottom:0;left:0;right:0;background:#0e1117;'
+        'border-top:1px solid #262730;padding:7px 16px;text-align:center;'
+        'font-size:12.5px;color:#cbd5e1;z-index:99999;">'
+        '🎯 <strong>FocusReader • Enterprise Edition</strong> • Built by '
+        '<strong>T A Srinivas (Srinivasta)</strong> • Tanakala AI Solutions '
+        '<span style="margin:0 8px;color:#64748b;">|</span>'
+        '<a href="https://linkedin.com" target="_blank" '
+        'rel="noopener noreferrer" '
+        'style="color:#60a5fa;text-decoration:none;font-weight:500;">LinkedIn</a>'
+        '<span style="margin:0 8px;color:#64748b;">•</span>'
+        '<a href="https://github.io" target="_blank" '
+        'rel="noopener noreferrer" '
+        'style="color:#60a5fa;text-decoration:none;font-weight:500;">Website</a>'
+        '<span style="margin:0 8px;color:#64748b;">•</span>'
+        '<a href="mailto:tasrinivass@gmail.com" '
+        'style="color:#60a5fa;text-decoration:none;font-weight:500;">Email</a>'
+        '</div>'
+    )
+    st.markdown(footer_html, unsafe_allow_html=True)
+
+
 def main() -> None:
     st.markdown(
-        """
-        <div class="hero-header">
-            <h1 class="hero-title">
-                FocusReader <span class="hero-badge">Enterprise Edition</span>
-            </h1>
-        </div>
-        """,
+        '<div class="hero-header"><h1 class="hero-title">FocusReader '
+        '<span class="hero-badge">Enterprise Edition</span></h1></div>',
         unsafe_allow_html=True,
     )
 
@@ -94,20 +110,24 @@ def main() -> None:
                 "Upload a PDF above to launch FocusReader with original page layout, "
                 "1/3/5 line focus, Dim/Ruler, Margin Crop, TOC, Shift-to-Peek, and Auto-Scroll WPM."
             )
+        render_footer()
         return
 
     try:
         doc = get_cached_document(uploaded_file.getvalue())
     except PDFProcessingError as err:
         st.error(str(err))
+        render_footer()
         return
 
     if not doc.lines:
         st.warning("No selectable text lines detected in this PDF (it may be a scanned image).")
+        render_footer()
         return
 
     reader_html = build_reader_html(doc=doc, filename=uploaded_file.name)
-    st.iframe(reader_html, height=DEFAULT_CONFIG.viewport_height)
+    st.iframe(reader_html, height=740)
+    render_footer()
 
 
 if __name__ == "__main__":
