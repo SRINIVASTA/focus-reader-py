@@ -322,7 +322,7 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
     <button id="jump-back" onclick="jumpBack()">↩ Back</button>
     <button onclick="stepLine(-1)" title="Previous line (↑)">↑</button>
     <button onclick="stepLine(1)" title="Next line (↓)">↓</button>
-    <button id="peek-btn" onmousedown="setPeek(true)" onmouseup="setPeek(false)" onmouseleave="setPeek(false)" title="Hold Shift">Peek</button>
+    <button id="peek-btn" onclick="togglePeek()" title="Click to toggle Peek On/Off (or hold Shift)">Peek</button>
     <button id="wheel-btn" onclick="toggleWheelMode()" title="Scroll wheel steps lines">Wheel</button>
   </div>
 
@@ -485,9 +485,16 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       setDimOpacity(document.getElementById('opacity-slider').value);
     }}
 
+    let isPeeking = false;
+
     function setPeek(active) {{
-      viewport.classList.toggle('peeking', active);
-      document.getElementById('peek-btn').classList.toggle('active', active);
+      isPeeking = active;
+      viewport.classList.toggle('peeking', isPeeking);
+      document.getElementById('peek-btn').classList.toggle('active', isPeeking);
+    }}
+
+    function togglePeek() {{
+      setPeek(!isPeeking);
     }}
 
     function toggleWheelMode() {{
@@ -499,6 +506,7 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       const modal = document.getElementById('help-modal');
       modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
     }}
+
     function toggleAutoPlay() {{
       const btn = document.getElementById('auto-btn');
       if (autoTimer) {{
