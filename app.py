@@ -49,7 +49,7 @@ def main() -> None:
         return
 
     reader_html = build_reader_html(doc=doc, filename=uploaded_file.name)
-    components.html(reader_html, height=DEFAULT_CONFIG.viewport_height, scrolling=False)
+    st.iframe(reader_html, height=DEFAULT_CONFIG.viewport_height)
 
 
 if __name__ == "__main__":
