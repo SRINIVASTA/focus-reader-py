@@ -6,7 +6,7 @@ from src.pdf_engine import PDFProcessingError, process_pdf_bytes
 from src.ui_renderer import build_reader_html
 
 st.set_page_config(page_title="FocusReader • Enterprise Edition", layout="wide")
-
+st.iframe(reader_html, height=760)
 # Handle "New PDF" reset triggered from inside the reader controls
 if st.query_params.get("reset") == "1":
     st.session_state.pdf_bytes = None
