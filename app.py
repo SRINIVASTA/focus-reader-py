@@ -7,22 +7,39 @@ from src.ui_renderer import build_reader_html
 
 st.set_page_config(page_title="FocusReader • Enterprise Edition", layout="wide")
 
+# Handle "New PDF" reset triggered from inside the reader controls
+if st.query_params.get("reset") == "1":
+    st.session_state.pdf_bytes = None
+    st.session_state.pdf_name = None
+    st.query_params.clear()
+    st.rerun()
+
+is_reading = bool(st.session_state.get("pdf_bytes"))
+
+# Zero-padding edge-to-edge layout when reading; centered hero layout on landing
+container_css = (
+    "padding: 0 !important; margin: 0 !important; max-width: 100% !important;"
+    if is_reading
+    else "padding-top: 0.6rem; padding-bottom: 2.5rem; max-width: 100%;"
+)
+
 st.markdown(
-    """
+    f"""
 <style>
-    .block-container {
-        padding-top: 0.45rem;
-        padding-bottom: 2.2rem;
-        max-width: 100%;
-    }
-    header[data-testid="stHeader"] {
-        display: none;
-    }
-    .hero-header {
+    .block-container {{
+        {container_css}
+    }}
+    header[data-testid="stHeader"],
+    div[data-testid="stToolbar"],
+    div[data-testid="stDecoration"],
+    #MainMenu {{
+        display: none !important;
+    }}
+    .hero-header {{
         text-align: center;
-        margin-bottom: 0.4rem;
-    }
-    .hero-title {
+        margin-bottom: 0.45rem;
+    }}
+    .hero-title {{
         font-size: 1.35rem;
         font-weight: 700;
         letter-spacing: -0.02em;
@@ -31,8 +48,8 @@ st.markdown(
         display: inline-flex;
         align-items: center;
         gap: 8px;
-    }
-    .hero-badge {
+    }}
+    .hero-badge {{
         font-size: 0.72rem;
         font-weight: 600;
         text-transform: uppercase;
@@ -42,26 +59,28 @@ st.markdown(
         background: rgba(255, 75, 75, 0.16);
         color: #ff6b6b;
         border: 1px solid rgba(255, 75, 75, 0.35);
-    }
-    div[data-testid="stFileUploader"] section {
+    }}
+    div[data-testid="stFileUploader"] section {{
         padding: 0.35rem 0.75rem;
         min-height: 44px;
         border-radius: 8px;
-    }
-    div[data-testid="stFileUploader"] section > div {
+    }}
+    div[data-testid="stFileUploader"] section > div {{
         padding: 0;
-    }
-    div[data-testid="stFileUploader"] small {
+    }}
+    div[data-testid="stFileUploader"] small {{
         display: none;
-    }
+    }}
 </style>
 """,
     unsafe_allow_html=True,
 )
 
+
 @st.cache_data(show_spinner="Rendering pages, Table of Contents & visual lines...")
 def get_cached_document(pdf_bytes: bytes) -> ProcessedDocument:
     return process_pdf_bytes(pdf_bytes, DEFAULT_CONFIG)
+
 
 def render_footer() -> None:
     footer_html = (
@@ -85,12 +104,12 @@ def render_footer() -> None:
     )
     st.markdown(footer_html, unsafe_allow_html=True)
 
+
 def main() -> None:
     if "pdf_bytes" not in st.session_state:
         st.session_state.pdf_bytes = None
         st.session_state.pdf_name = None
 
-    # Landing state: show full hero title & uploader
     if st.session_state.pdf_bytes is None:
         st.markdown(
             '<div class="hero-header"><h1 class="hero-title">FocusReader '
@@ -112,26 +131,11 @@ def main() -> None:
         _, info_col, _ = st.columns([1, 2, 1])
         with info_col:
             st.info(
-                "Upload a PDF above to launch FocusReader in distraction-free mode. "
-                "Click '☰ Controls' (or press H) anytime to reveal settings."
+                "Upload a PDF above to launch FocusReader in full-bleed distraction-free mode. "
+                "Click '☰ Controls' (or press H) anytime to reveal tools or open a new PDF."
             )
         render_footer()
         return
-
-    # Reading state: collapse header & uploader into a tiny single-button bar
-    top_left, top_mid, top_right = st.columns([1, 4, 1])
-    with top_left:
-        if st.button("📂 New PDF", use_container_width=True):
-            st.session_state.pdf_bytes = None
-            st.session_state.pdf_name = None
-            st.rerun()
-    with top_mid:
-        st.markdown(
-            '<div style="text-align:center;padding-top:4px;font-size:13px;color:#94a3b8;">'
-            f'Reading <strong>{st.session_state.pdf_name}</strong> · '
-            'Click <strong>☰ Controls</strong> (or press <strong>H</strong>) for tools</div>',
-            unsafe_allow_html=True,
-        )
 
     try:
         doc = get_cached_document(st.session_state.pdf_bytes)
@@ -146,8 +150,9 @@ def main() -> None:
         return
 
     reader_html = build_reader_html(doc=doc, filename=st.session_state.pdf_name)
-    st.iframe(reader_html, height=780)
+    st.iframe(reader_html, height=820)
     render_footer()
+
 
 if __name__ == "__main__":
     main()
