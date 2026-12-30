@@ -1,18 +1,61 @@
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.config import DEFAULT_CONFIG
 from src.models import ProcessedDocument
 from src.pdf_engine import PDFProcessingError, process_pdf_bytes
 from src.ui_renderer import build_reader_html
 
-st.set_page_config(page_title="FocusReader — Attentive PDF Reader", layout="wide")
+st.set_page_config(page_title="FocusReader • Enterprise Edition", layout="wide")
 
 st.markdown(
     """
 <style>
-    .block-container { padding-top: 0.75rem; padding-bottom: 0rem; max-width: 100%; }
-    header[data-testid="stHeader"] { display: none; }
+    .block-container {
+        padding-top: 0.6rem;
+        padding-bottom: 0rem;
+        max-width: 100%;
+    }
+    header[data-testid="stHeader"] {
+        display: none;
+    }
+    /* Centered Hero Title */
+    .hero-header {
+        text-align: center;
+        margin-bottom: 0.45rem;
+    }
+    .hero-title {
+        font-size: 1.35rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .hero-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(255, 75, 75, 0.16);
+        color: #ff6b6b;
+        border: 1px solid rgba(255, 75, 75, 0.35);
+    }
+    /* Compact PDF Uploader */
+    div[data-testid="stFileUploader"] section {
+        padding: 0.35rem 0.75rem;
+        min-height: 44px;
+        border-radius: 8px;
+    }
+    div[data-testid="stFileUploader"] section > div {
+        padding: 0;
+    }
+    div[data-testid="stFileUploader"] small {
+        display: none;
+    }
 </style>
 """,
     unsafe_allow_html=True,
@@ -25,17 +68,32 @@ def get_cached_document(pdf_bytes: bytes) -> ProcessedDocument:
 
 
 def main() -> None:
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        uploaded_file = st.file_uploader("Open PDF", type=["pdf"], label_visibility="collapsed")
-    with col2:
-        st.caption("FocusReader • Enterprise Edition")
+    st.markdown(
+        """
+        <div class="hero-header">
+            <h1 class="hero-title">
+                FocusReader <span class="hero-badge">Enterprise Edition</span>
+            </h1>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    _, center_col, _ = st.columns([1.3, 1.4, 1.3])
+    with center_col:
+        uploaded_file = st.file_uploader(
+            "Open PDF",
+            type=["pdf"],
+            label_visibility="collapsed",
+        )
 
     if not uploaded_file:
-        st.info(
-            "Upload a PDF above to launch FocusReader with original page layout, "
-            "1/3/5 line focus, Dim/Ruler, Margin Crop, TOC, Shift-to-Peek, and Auto-Scroll WPM."
-        )
+        _, info_col, _ = st.columns([1, 2, 1])
+        with info_col:
+            st.info(
+                "Upload a PDF above to launch FocusReader with original page layout, "
+                "1/3/5 line focus, Dim/Ruler, Margin Crop, TOC, Shift-to-Peek, and Auto-Scroll WPM."
+            )
         return
 
     try:
