@@ -271,6 +271,7 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
 
   <aside id="sidebar">
     <div class="doc-title" title="{safe_name}">{safe_name}</div>
+    <button onclick="window.top.location.href='?reset=1'" style="width:100%;font-weight:600;">📂 Open New PDF</button>
 
     <div class="group" id="toc-group" style="display:none;">
       <div class="label">Contents</div>
