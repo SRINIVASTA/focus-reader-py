@@ -6,8 +6,7 @@ from src.pdf_engine import PDFProcessingError, process_pdf_bytes
 from src.ui_renderer import build_reader_html
 
 st.set_page_config(page_title="FocusReader • Enterprise Edition", layout="wide")
-st.iframe(reader_html, height=760)
-# Handle "New PDF" reset triggered from inside the reader controls
+
 if st.query_params.get("reset") == "1":
     st.session_state.pdf_bytes = None
     st.session_state.pdf_name = None
@@ -16,7 +15,6 @@ if st.query_params.get("reset") == "1":
 
 is_reading = bool(st.session_state.get("pdf_bytes"))
 
-# Zero-padding edge-to-edge layout when reading; centered hero layout on landing
 container_css = (
     "padding: 0 !important; margin: 0 !important; max-width: 100% !important;"
     if is_reading
@@ -90,11 +88,11 @@ def render_footer() -> None:
         '🎯 <strong>FocusReader • Enterprise Edition</strong> • Built by '
         '<strong>T A Srinivas (Srinivasta)</strong> • Tanakala AI Solutions '
         '<span style="margin:0 8px;color:#64748b;">|</span>'
-        '<a href="https://linkedin.com" target="_blank" '
+        '<a href="https://www.linkedin.com/in/srinivas-t-a-557637119" target="_blank" '
         'rel="noopener noreferrer" '
         'style="color:#60a5fa;text-decoration:none;font-weight:500;">LinkedIn</a>'
         '<span style="margin:0 8px;color:#64748b;">•</span>'
-        '<a href="https://github.io" target="_blank" '
+        '<a href="https://srinivasta.github.io" target="_blank" '
         'rel="noopener noreferrer" '
         'style="color:#60a5fa;text-decoration:none;font-weight:500;">Website</a>'
         '<span style="margin:0 8px;color:#64748b;">•</span>'
@@ -150,7 +148,7 @@ def main() -> None:
         return
 
     reader_html = build_reader_html(doc=doc, filename=st.session_state.pdf_name)
-    st.iframe(reader_html, height=820)
+    st.iframe(reader_html, height=760)
     render_footer()
 
 
