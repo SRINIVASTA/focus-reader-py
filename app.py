@@ -6,7 +6,7 @@ from src.models import ProcessedDocument
 from src.pdf_engine import PDFProcessingError, process_pdf_bytes
 from src.ui_renderer import build_reader_html
 
-st.set_page_config(page_title="LineFocus — Attentive PDF Reader", layout="wide")
+st.set_page_config(page_title="FocusReader — Attentive PDF Reader", layout="wide")
 
 st.markdown(
     """
@@ -29,11 +29,11 @@ def main() -> None:
     with col1:
         uploaded_file = st.file_uploader("Open PDF", type=["pdf"], label_visibility="collapsed")
     with col2:
-        st.caption("LineFocus • Enterprise Edition")
+        st.caption("FocusReader • Enterprise Edition")
 
     if not uploaded_file:
         st.info(
-            "Upload a PDF above to launch LineFocus with original page layout, "
+            "Upload a PDF above to launch FocusReader with original page layout, "
             "1/3/5 line focus, Dim/Ruler, Margin Crop, TOC, Shift-to-Peek, and Auto-Scroll WPM."
         )
         return
