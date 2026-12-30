@@ -1,155 +1,56 @@
-import json
-import fitz  # PyMuPDF
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="LineFocus PDF Reader", layout="wide")
+from src.config import DEFAULT_CONFIG
+from src.models import ProcessedDocument
+from src.pdf_engine import PDFProcessingError, process_pdf_bytes
+from src.ui_renderer import build_reader_html
 
-st.title("LineFocus PDF Reader")
-st.caption("Upload a PDF to read line-by-line without distractions. Use Up/Down arrow keys or click any line.")
+st.set_page_config(page_title="LineFocus — Attentive PDF Reader", layout="wide")
 
-uploaded_file = st.file_uploader("Choose a PDF file", type=["pdf"])
+st.markdown(
+    """
+<style>
+    .block-container { padding-top: 0.75rem; padding-bottom: 0rem; max-width: 100%; }
+    header[data-testid="stHeader"] { display: none; }
+</style>
+""",
+    unsafe_allow_html=True,
+)
 
-# Sidebar controls for customizing the reading experience
-with st.sidebar:
-    st.header("Reader Settings")
-    font_size = st.slider("Font Size (px)", min_value=14, max_value=32, value=20)
-    dim_opacity = st.slider("Dimmed Text Opacity", min_value=0.05, max_value=0.60, value=0.20, step=0.05)
-    theme = st.radio("Theme", ["Dark", "Light", "Sepia"])
 
-if uploaded_file is not None:
-    # Extract lines using PyMuPDF
-    pdf_bytes = uploaded_file.read()
-    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-    
-    lines = []
-    for page_num, page in enumerate(doc):
-        text = page.get_text("text")
-        page_lines = [line.strip() for line in text.split("\n") if line.strip()]
-        if page_lines:
-            lines.append(f"--- Page {page_num + 1} ---")
-            lines.extend(page_lines)
+@st.cache_data(show_spinner="Rendering pages, Table of Contents & visual lines...")
+def get_cached_document(pdf_bytes: bytes) -> ProcessedDocument:
+    return process_pdf_bytes(pdf_bytes, DEFAULT_CONFIG)
 
-    if not lines:
-        st.warning("No readable text found in this PDF. It might be a scanned image.")
-    else:
-        # Theme color palettes
-        themes = {
-            "Dark": {"bg": "#121212", "text": "#f5f5f5", "highlight": "#262626", "accent": "#4da6ff"},
-            "Light": {"bg": "#ffffff", "text": "#1a1a1a", "highlight": "#f0f4f8", "accent": "#0066cc"},
-            "Sepia": {"bg": "#f4ecd8", "text": "#433422", "highlight": "#e9dec3", "accent": "#8b5a2b"},
-        }
-        colors = themes[theme]
-        lines_json = json.dumps(lines)
 
-        # Custom HTML/JS component for zero-lag keyboard & click navigation
-        reader_html = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <style>
-            body {{
-                background-color: {colors['bg']};
-                color: {colors['text']};
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                font-size: {font_size}px;
-                line-height: 1.7;
-                margin: 0;
-                padding: 40px 20px;
-                display: flex;
-                justify-content: center;
-            }}
-            #container {{
-                max-width: 800px;
-                width: 100%;
-                padding-bottom: 50vh;
-            }}
-            .line {{
-                opacity: {dim_opacity};
-                padding: 8px 14px;
-                border-radius: 6px;
-                cursor: pointer;
-                transition: opacity 0.15s ease, background-color 0.15s ease;
-                border-left: 4px solid transparent;
-            }}
-            .line:hover {{
-                opacity: 0.65;
-            }}
-            .line.active {{
-                opacity: 1.0;
-                background-color: {colors['highlight']};
-                border-left: 4px solid {colors['accent']};
-                font-weight: 500;
-            }}
-            .page-marker {{
-                font-size: 0.75em;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                margin-top: 24px;
-            }}
-            #controls {{
-                position: fixed;
-                bottom: 16px;
-                right: 24px;
-                background: {colors['highlight']};
-                border: 1px solid {colors['accent']};
-                padding: 8px 14px;
-                border-radius: 20px;
-                font-size: 13px;
-                color: {colors['text']};
-                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            }}
-        </style>
-        </head>
-        <body>
-            <div id="container"></div>
-            <div id="controls">Line <span id="counter">1</span> / {len(lines)} • Use ↑ / ↓ or Click</div>
+def main() -> None:
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        uploaded_file = st.file_uploader("Open PDF", type=["pdf"], label_visibility="collapsed")
+    with col2:
+        st.caption("LineFocus • Enterprise Edition")
 
-            <script>
-                const lines = {lines_json};
-                const container = document.getElementById('container');
-                const counter = document.getElementById('counter');
-                let currentIndex = 0;
+    if not uploaded_file:
+        st.info(
+            "Upload a PDF above to launch LineFocus with original page layout, "
+            "1/3/5 line focus, Dim/Ruler, Margin Crop, TOC, Shift-to-Peek, and Auto-Scroll WPM."
+        )
+        return
 
-                // Render all lines
-                lines.forEach((text, index) => {{
-                    const div = document.createElement('div');
-                    div.className = 'line' + (text.startsWith('--- Page') ? ' page-marker' : '');
-                    div.textContent = text;
-                    div.onclick = () => setFocus(index);
-                    container.appendChild(div);
-                }});
+    try:
+        doc = get_cached_document(uploaded_file.getvalue())
+    except PDFProcessingError as err:
+        st.error(str(err))
+        return
 
-                const lineElements = document.querySelectorAll('.line');
+    if not doc.lines:
+        st.warning("No selectable text lines detected in this PDF (it may be a scanned image).")
+        return
 
-                function setFocus(index) {{
-                    if (index < 0 || index >= lineElements.length) return;
-                    lineElements[currentIndex].classList.remove('active');
-                    currentIndex = index;
-                    const activeEl = lineElements[currentIndex];
-                    activeEl.classList.add('active');
-                    counter.textContent = currentIndex + 1;
-                    activeEl.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-                }}
+    reader_html = build_reader_html(doc=doc, filename=uploaded_file.name)
+    components.html(reader_html, height=DEFAULT_CONFIG.viewport_height, scrolling=False)
 
-                // Initialize first line
-                if (lineElements.length > 0) {{
-                    setFocus(0);
-                }}
 
-                // Keyboard navigation
-                window.addEventListener('keydown', (e) => {{
-                    if (e.key === 'ArrowDown' || e.key === 'j' || e.key === ' ') {{
-                        e.preventDefault();
-                        setFocus(currentIndex + 1);
-                    }} else if (e.key === 'ArrowUp' || e.key === 'k') {{
-                        e.preventDefault();
-                        setFocus(currentIndex - 1);
-                    }}
-                }});
-            </script>
-        </body>
-        </html>
-        """
-
-        components.html(reader_html, height=700, scrolling=True)
+if __name__ == "__main__":
+    main()
