@@ -413,7 +413,11 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       DOC.pages.forEach(p => {{
         const wrap = document.getElementById('page-' + p.page);
         const inner = wrap.querySelector('.page-inner');
-        const [cx0, cy0, cx1, cy1] = cropEnabled ? p.crop :;
+        const box = cropEnabled ? p.crop :;
+        const cx0 = box[0];
+        const cy0 = box[1];
+        const cx1 = box[2];
+        const cy1 = box[3];
         const cropW = Math.max(0.2, cx1 - cx0);
         const cropH = Math.max(0.2, cy1 - cy0);
 
@@ -447,13 +451,6 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       zoomScale = (viewport.clientHeight - 64) / (p.height * cropH);
       applyZoom();
     }}
-
-    function toggleCrop() {{
-      cropEnabled = !cropEnabled;
-      document.getElementById('crop-btn').classList.toggle('active', cropEnabled);
-      applyZoom();
-    }}
-
     function toggleFocusEnabled() {{
       focusEnabled = !focusEnabled;
       const btn = document.getElementById('focus-toggle');
