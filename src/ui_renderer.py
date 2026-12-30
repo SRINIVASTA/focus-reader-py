@@ -6,13 +6,13 @@ from src.models import ProcessedDocument
 def _get_reader_styles() -> str:
     return """
   :root {
-    --bg: #f3f4f6;
-    --panel: #ffffff;
-    --text: #18181b;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --accent: #2563eb;
-    --dim-color: rgba(15, 23, 42, 0.60);
+    --bg: #0e1117;
+    --panel: #1b1d22;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2e323b;
+    --accent: #60a5fa;
+    --dim-color: rgba(10, 12, 18, 0.65);
     --img-filter: none;
   }
   [data-theme="sepia"] {
