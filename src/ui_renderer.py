@@ -413,11 +413,11 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       DOC.pages.forEach(p => {{
         const wrap = document.getElementById('page-' + p.page);
         const inner = wrap.querySelector('.page-inner');
-        const box = cropEnabled ? p.crop :;
-        const cx0 = box[0];
-        const cy0 = box[1];
-        const cx1 = box[2];
-        const cy1 = box[3];
+        const box = cropEnabled ? p.crop : new Array(0, 0, 1, 1);
+        const cx0 = box.at(0);
+        const cy0 = box.at(1);
+        const cx1 = box.at(2);
+        const cy1 = box.at(3);
         const cropW = Math.max(0.2, cx1 - cx0);
         const cropH = Math.max(0.2, cy1 - cy0);
 
@@ -432,7 +432,6 @@ def build_reader_html(doc: ProcessedDocument, filename: str) -> str:
       }});
       renderFocus(false);
     }}
-
     function changeZoom(delta) {{
       zoomScale = Math.min(2.6, Math.max(0.5, zoomScale + delta));
       applyZoom();
